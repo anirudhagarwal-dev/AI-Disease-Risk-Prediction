@@ -18,6 +18,7 @@ import PatientDashboard from './pages/PatientDashboard';
 import ClinicianAlerts from './pages/ClinicianAlerts';
 
 function App() {
+  console.log('App component rendering...');
   return (
     <LanguageProvider>
       <AuthProvider>
