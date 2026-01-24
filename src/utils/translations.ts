@@ -491,7 +491,7 @@ export const translations: Record<Language, Record<string, string>> = {
     // Team Members Section
     'about.team.lead.title': 'Our Team Lead',
     'about.team.lead.name': 'Anirudh Agarwal',
-    'about.team.lead.role': 'Frontend Developer',
+    'about.team.lead.role': 'Full Stack Developer',
     'about.team.lead.desc': 'Leading the technical development and AI integration for healthcare solutions. Passionate about making healthcare accessible through technology.',
     'about.team.lead.skill.react': 'React',
     'about.team.lead.skill.node': 'Node.js',
@@ -502,7 +502,7 @@ export const translations: Record<Language, Record<string, string>> = {
     
     'about.team.members.title': 'Team Members',
     'about.team.member.sakshi.name': 'Sakshi Negi',
-    'about.team.member.sakshi.role': 'UI/UX Designer',
+    'about.team.member.sakshi.role': 'Full Stack Developer',
     'about.team.member.sakshi.desc': 'Creating accessible and user-friendly interfaces for diverse user groups.',
     'about.team.member.sakshi.skill.figma': 'Figma',
     'about.team.member.sakshi.skill.research': 'User Research',
@@ -510,7 +510,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'about.team.member.sakshi.skill.mobile': 'Mobile Design',
     
     'about.team.member.ramit.name': 'Ramit Raj Singh',
-    'about.team.member.ramit.role': 'Frontend Developer',
+    'about.team.member.ramit.role': 'Full Stack Developer',
     'about.team.member.ramit.desc': 'Developing responsive and interactive user interfaces for the healthcare platform.',
     'about.team.member.ramit.skill.react': 'React',
     'about.team.member.ramit.skill.js': 'JavaScript',
@@ -518,7 +518,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'about.team.member.ramit.skill.responsive': 'Responsive Design',
     
     'about.team.member.rounakAgarwal.name': 'Rounak Agarwal',
-    'about.team.member.rounakAgarwal.role': 'Machine Learning',
+    'about.team.member.rounakAgarwal.role': 'Full Stack Developer',
     'about.team.member.rounakAgarwal.desc': 'Developing and implementing ML models for healthcare predictions and analysis.',
     'about.team.member.rounakAgarwal.skill.ml': 'Machine Learning',
     'about.team.member.rounakAgarwal.skill.python': 'Python',
@@ -526,7 +526,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'about.team.member.rounakAgarwal.skill.data': 'Data Analysis',
     
     'about.team.member.raunakPrasad.name': 'Raunak Prasad',
-    'about.team.member.raunakPrasad.role': 'Backend Developer',
+    'about.team.member.raunakPrasad.role': 'Full Stack Developer',
     'about.team.member.raunakPrasad.desc': 'Building robust backend systems and APIs for the healthcare platform.',
     'about.team.member.raunakPrasad.skill.node': 'Node.js',
     'about.team.member.raunakPrasad.skill.api': 'API Development',
@@ -546,7 +546,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'about.impact.languages': 'Regional languages supported',
     'about.impact.availability': 'Healthcare guidance availability',
     'about.impact.quote': '"Healthcare is a fundamental right, not a privilege. Through HealthPredict AI, we\'re committed to ensuring that every person in India has access to reliable health information and guidance, breaking down barriers of language, technology, and geography."',
-    'about.impact.team': '- Team-FalconBoys',
+    'about.impact.team': '- HealthPredict AI Team',
     
     // Technologies
     'about.tech.react': 'React.js',
