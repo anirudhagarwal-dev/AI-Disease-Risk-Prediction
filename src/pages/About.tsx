@@ -274,13 +274,13 @@ const About = () => {
       </section>
 
       {/* Technologies */}
-      <section className="py-16 bg-gray-900 text-white">
+      <section className="py-16 bg-gray-50 text-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold mb-4">
               {getTranslation(language, 'about.tech.title')}
             </h2>
-            <p className="text-gray-300 max-w-2xl mx-auto">
+            <p className="text-gray-600 max-w-2xl mx-auto">
               {getTranslation(language, 'about.tech.subtitle')}
             </p>
           </div>
@@ -293,7 +293,7 @@ const About = () => {
                 whileInView={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.4, delay: index * 0.05 }}
                 viewport={{ once: true }}
-                className="bg-gray-800 border border-gray-700 rounded-full px-6 py-3 text-gray-300 hover:bg-gray-700 hover:text-white transition-colors"
+                className="bg-white border border-gray-200 rounded-full px-6 py-3 text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors shadow-sm"
               >
                 {getTranslation(language, tech)}
               </motion.span>
