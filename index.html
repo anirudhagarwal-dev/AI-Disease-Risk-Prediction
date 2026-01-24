@@ -2,14 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/prevention.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FalconBoys - AI-Powered Disease Risk Prediction</title>
+    <title>AI-Powered Disease Risk Prediction</title>
     <meta name="description" content="AI-Powered Disease Risk Prediction System - Predict Early. Prevent Better. Healthcare & Artificial Intelligence" />
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        var errorDiv = document.createElement('div');
+        errorDiv.style.position = 'fixed';
+        errorDiv.style.top = '0';
+        errorDiv.style.left = '0';
+        errorDiv.style.width = '100%';
+        errorDiv.style.backgroundColor = '#fee2e2';
+        errorDiv.style.color = '#991b1b';
+        errorDiv.style.padding = '20px';
+        errorDiv.style.zIndex = '9999';
+        errorDiv.style.borderBottom = '1px solid #ef4444';
+        errorDiv.style.fontFamily = 'monospace';
+        errorDiv.innerHTML = '<strong>Startup Error:</strong><br/>' + message + '<br/><small>' + source + ':' + lineno + '</small>';
+        document.body.appendChild(errorDiv);
+        return false;
+      };
+      window.addEventListener('unhandledrejection', function(event) {
+        window.onerror('Unhandled Promise Rejection: ' + event.reason, 'Promise', 0, 0, event.reason);
+      });
+    </script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="font-family: sans-serif; text-align: center; padding: 20px;">
+        <h1>Loading HealthPredict AI...</h1>
+        <p>If this message persists, JavaScript may be disabled or failed to load.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
