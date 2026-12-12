@@ -16,8 +16,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // To enable history, use Vercel KV, Supabase, or MongoDB Atlas
     
     return res.status(200).json([]);
-  } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Failed to fetch history' });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to fetch history';
+    return res.status(500).json({ error: message });
   }
 }
 

@@ -9,9 +9,8 @@ import { getTranslation, languageNames } from '../utils/translations';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const { language, setLanguage } = useLanguage();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user, logout, isLoginModalOpen, openLoginModal, closeLoginModal } = useAuth();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const location = useLocation();
@@ -194,7 +193,7 @@ const Navbar = () => {
                 >
                   <User className="h-5 w-5" />
                   <span className="text-sm font-medium">
-                    {(user as any)?.name || user?.email?.split('@')[0] || 'User'}
+                    {user?.name || user?.email?.split('@')[0] || 'User'}
                   </span>
                 </button>
                 {isUserMenuOpen && (
@@ -211,7 +210,8 @@ const Navbar = () => {
               </div>
             ) : (
               <button 
-                onClick={() => setIsLoginModalOpen(true)}
+                data-login-button
+                onClick={openLoginModal}
                 className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
               >
                 <User className="h-4 w-4" />
@@ -328,7 +328,7 @@ const Navbar = () => {
                 </div>
               ) : (
                 <button 
-                  onClick={() => setIsLoginModalOpen(true)}
+                  onClick={openLoginModal}
                   className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2"
                 >
                   <User className="h-4 w-4" />
@@ -343,7 +343,7 @@ const Navbar = () => {
       {/* Login Modal */}
       <LoginModal 
         isOpen={isLoginModalOpen} 
-        onClose={() => setIsLoginModalOpen(false)} 
+        onClose={closeLoginModal} 
       />
     </nav>
   );

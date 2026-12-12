@@ -1,33 +1,20 @@
-interface TwilioConfig {
-  accountSid: string;
-  authToken: string;
-}
+import { API_BASE } from './config';
 
 export const sendSMS = async (to: string, message: string): Promise<boolean> => {
-  const accountSid = import.meta.env.VITE_TWILIO_ACCOUNT_SID;
-  const authToken = import.meta.env.VITE_TWILIO_AUTH_TOKEN;
-
-  if (!accountSid || !authToken) {
-    console.error('Twilio credentials not configured');
-    return false;
-  }
-
   try {
-    const response = await fetch('/api/twilio/send-sms', {
+    const response = await fetch(`${API_BASE}/api/twilio/send-sms`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        to,
+        to: formatPhoneNumber(to),
         message,
-        accountSid,
-        authToken,
       }),
     });
 
     if (!response.ok) {
-      throw new Error('Failed to send SMS');
+      throw new Error(`Failed to send SMS: ${response.status}`);
     }
 
     return true;
@@ -64,7 +51,7 @@ export const sendHealthTip = async (phoneNumber: string, tip: string): Promise<b
 export const formatPhoneNumber = (phone: string): string => {
   const cleaned = phone.replace(/\D/g, '');
 
-  if (cleaned.startsWith('91')) {
+  if (cleaned.startsWith('91') && cleaned.length === 12) {
     return `+${cleaned}`;
   }
 
@@ -72,5 +59,5 @@ export const formatPhoneNumber = (phone: string): string => {
     return `+91${cleaned}`;
   }
 
-  return phone;
+  return phone.startsWith('+') ? phone : `+${cleaned}`;
 };

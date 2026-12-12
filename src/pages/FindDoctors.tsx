@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { MapPin, Phone, Navigation, Search, Filter, Loader } from 'lucide-react';
 import { motion } from 'framer-motion';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { useGoogleMapsScript } from '../hooks/useGoogleMapsScript';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getTranslation } from '../utils/translations';
+import { nearbyPlaces } from '../services/api';
 
 interface Doctor {
   id: string;
@@ -15,18 +18,40 @@ interface Doctor {
   lng: number;
 }
 
+interface NearbyPlaceItem {
+  place_id?: string;
+  name?: string;
+  vicinity?: string;
+  formatted_phone_number?: string;
+  rating?: number;
+  geometry?: {
+    location?: {
+      lat?: number;
+      lng?: number;
+    };
+  };
+}
+
+const DEFAULT_LOCATION = { lat: 28.6756, lng: 77.5024 };
+
 const FindDoctors = () => {
   const { language } = useLanguage();
-  const { isLoaded: isMapsLoaded, loadError } = useGoogleMapsScript();
+  const { isLoaded: isGoogleMapsLoaded, loadError: googleLoadError } = useGoogleMapsScript();
+  const useGoogleMaps = isGoogleMapsLoaded && !googleLoadError && typeof window.google !== 'undefined' && !!window.google.maps;
+
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [searchRadius, setSearchRadius] = useState(5000);
   const [specialization, setSpecialization] = useState('doctor');
   const [isLoading, setIsLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
+
   const mapRef = useRef<HTMLDivElement>(null);
   const googleMapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
+  const googleMarkersRef = useRef<google.maps.Marker[]>([]);
+  const leafletMapRef = useRef<L.Map | null>(null);
+  const leafletMarkersRef = useRef<L.CircleMarker[]>([]);
 
   const specializations = [
     { value: 'doctor', labelKey: 'doctors.allDoctors' },
@@ -43,153 +68,226 @@ const FindDoctors = () => {
   ];
 
   useEffect(() => {
-    getUserLocation();
-  }, []);
-
-  useEffect(() => {
-    if (userLocation && isMapsLoaded && window.google) {
-      initializeMap();
-    }
-  }, [userLocation, isMapsLoaded]);
-
-  const getUserLocation = () => {
     if (navigator.geolocation) {
       setIsLoading(true);
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          console.log('Got location:', position.coords.latitude, position.coords.longitude);
           setUserLocation({
             lat: position.coords.latitude,
             lng: position.coords.longitude,
           });
           setIsLoading(false);
         },
-        (error) => {
-          console.error('Error getting location:', error);
-          // Fallback to AKGEC Ghaziabad location
-          setUserLocation({ lat: 28.6756, lng: 77.5024 });
+        () => {
+          setUserLocation(DEFAULT_LOCATION);
           setIsLoading(false);
         },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
       );
     } else {
-      // Fallback to AKGEC Ghaziabad location
-      setUserLocation({ lat: 28.6756, lng: 77.5024 });
+      setUserLocation(DEFAULT_LOCATION);
     }
-  };
+  }, []);
 
-  const initializeMap = () => {
-    if (!mapRef.current || !userLocation) return;
+  const clearMarkers = useCallback(() => {
+    googleMarkersRef.current.forEach((marker) => marker.setMap(null));
+    googleMarkersRef.current = [];
+    leafletMarkersRef.current.forEach((marker) => marker.remove());
+    leafletMarkersRef.current = [];
+  }, []);
 
-    const map = new google.maps.Map(mapRef.current, {
-      center: userLocation,
-      zoom: 14,
-      styles: [
-        {
-          featureType: 'poi.medical',
-          elementType: 'geometry',
-          stylers: [{ color: '#fce8e8' }],
-        },
-      ],
-    });
+  const addMarkers = useCallback(
+    (doctorList: Doctor[]) => {
+      if (useGoogleMaps && googleMapRef.current) {
+        doctorList.forEach((doctor) => {
+          const marker = new google.maps.Marker({
+            position: { lat: doctor.lat, lng: doctor.lng },
+            map: googleMapRef.current!,
+            title: doctor.name,
+            icon: {
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: '#EF4444',
+              fillOpacity: 1,
+              strokeColor: '#ffffff',
+              strokeWeight: 2,
+            },
+          });
+          marker.addListener('click', () => {
+            setSelectedDoctor(doctor);
+            googleMapRef.current?.panTo({ lat: doctor.lat, lng: doctor.lng });
+          });
+          googleMarkersRef.current.push(marker);
+        });
+      } else if (leafletMapRef.current) {
+        doctorList.forEach((doctor) => {
+          const marker = L.circleMarker([doctor.lat, doctor.lng], {
+            radius: 8,
+            fillColor: '#EF4444',
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.9,
+          })
+            .addTo(leafletMapRef.current!)
+            .bindPopup(`<strong>${doctor.name}</strong><br/>${doctor.address}`);
+          marker.on('click', () => {
+            setSelectedDoctor(doctor);
+            leafletMapRef.current?.panTo([doctor.lat, doctor.lng]);
+          });
+          leafletMarkersRef.current.push(marker);
+        });
+      }
+    },
+    [useGoogleMaps]
+  );
 
-    googleMapRef.current = map;
-
-    new google.maps.Marker({
-      position: userLocation,
-      map: map,
-      title: 'Your Location',
-      icon: {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 10,
-        fillColor: '#4F46E5',
-        fillOpacity: 1,
-        strokeColor: '#ffffff',
-        strokeWeight: 2,
-      },
-    });
-
-    searchNearbyDoctors();
-  };
-
-  const searchNearbyDoctors = () => {
-    if (!googleMapRef.current || !userLocation) return;
+  const searchNearbyDoctors = useCallback(async () => {
+    if (!userLocation) return;
 
     setIsLoading(true);
+    setSearchError('');
     clearMarkers();
 
-    // Use client-side PlacesService so it works with HTTP referrer–restricted keys
-    const service = new google.maps.places.PlacesService(googleMapRef.current);
+    if (useGoogleMaps && googleMapRef.current) {
+      const service = new google.maps.places.PlacesService(googleMapRef.current);
+      const validType = ['doctor', 'hospital', 'pharmacy'].includes(specialization)
+        ? (specialization as 'doctor' | 'hospital' | 'pharmacy')
+        : undefined;
+      const request: google.maps.places.PlaceSearchRequest = {
+        location: userLocation,
+        radius: searchRadius,
+        type: validType,
+        keyword: specialization === 'clinic' ? 'clinic' : undefined,
+      };
 
-    // Map UI selection to Places request
-    const request: google.maps.places.PlaceSearchRequest = {
-      location: userLocation,
-      radius: searchRadius,
-      // type must be a valid Places type; add keyword for narrower queries
-      type: (['doctor','hospital','pharmacy'].includes(specialization) ? specialization as any : undefined),
-      keyword: specialization === 'clinic' ? 'clinic' : undefined,
-    };
+      service.nearbySearch(request, (results, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && results) {
+          const list: Doctor[] = results.slice(0, 20).map((place) => ({
+            id: place.place_id || `${place.name}_${Math.random()}`,
+            name: place.name || 'Healthcare Facility',
+            address: place.vicinity || '',
+            rating: place.rating,
+            lat: place.geometry?.location?.lat() || 0,
+            lng: place.geometry?.location?.lng() || 0,
+          }));
+          setDoctors(list);
+          addMarkers(list);
+        } else {
+          setDoctors([]);
+        }
+        setIsLoading(false);
+      });
+      return;
+    }
 
-    service.nearbySearch(request, (results, status) => {
-      if (status === google.maps.places.PlacesServiceStatus.OK && results) {
-        const list: Doctor[] = results.slice(0, 20).map((place) => ({
-          id: place.place_id || '',
-          name: place.name || '',
-          address: (place.vicinity as string) || '',
+    try {
+      const data = (await nearbyPlaces({
+        lat: userLocation.lat,
+        lng: userLocation.lng,
+        radius: searchRadius,
+        type: specialization,
+      })) as { results?: NearbyPlaceItem[] };
+
+      const list: Doctor[] = (data.results || [])
+        .map((place, idx) => ({
+          id: place.place_id || `osm_${idx}`,
+          name: place.name || 'Healthcare Facility',
+          address: place.vicinity || 'Address not listed',
+          phone: place.formatted_phone_number,
           rating: place.rating,
-          lat: place.geometry?.location?.lat() || 0,
-          lng: place.geometry?.location?.lng() || 0,
-        }));
-        setDoctors(list);
-        addMarkers(list);
-      } else {
-        console.warn('Nearby search status:', status);
-        setDoctors([]);
-      }
+          lat: place.geometry?.location?.lat || 0,
+          lng: place.geometry?.location?.lng || 0,
+        }))
+        .filter((d) => d.lat !== 0 && d.lng !== 0);
+
+      setDoctors(list);
+      addMarkers(list);
+    } catch (err) {
+      console.error('Nearby places lookup failed:', err);
+      setSearchError('Unable to fetch nearby facilities right now. Please try again.');
+      setDoctors([]);
+    } finally {
       setIsLoading(false);
-    });
-  };
+    }
+  }, [userLocation, useGoogleMaps, searchRadius, specialization, clearMarkers, addMarkers]);
 
-  const addMarkers = (doctorList: Doctor[]) => {
-    if (!googleMapRef.current) return;
+  useEffect(() => {
+    if (!mapRef.current || !userLocation) return;
 
-    doctorList.forEach((doctor) => {
-      const marker = new google.maps.Marker({
-        position: { lat: doctor.lat, lng: doctor.lng },
-        map: googleMapRef.current!,
-        title: doctor.name,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 8,
-          fillColor: '#EF4444',
-          fillOpacity: 1,
-          strokeColor: '#ffffff',
-          strokeWeight: 2,
-        },
-      });
+    if (useGoogleMaps) {
+      if (leafletMapRef.current) {
+        leafletMapRef.current.remove();
+        leafletMapRef.current = null;
+      }
+      if (!googleMapRef.current) {
+        const map = new google.maps.Map(mapRef.current, {
+          center: userLocation,
+          zoom: 14,
+          styles: [
+            {
+              featureType: 'poi.medical',
+              elementType: 'geometry',
+              stylers: [{ color: '#fce8e8' }],
+            },
+          ],
+        });
+        googleMapRef.current = map;
+        new google.maps.Marker({
+          position: userLocation,
+          map,
+          title: 'Your Location',
+          icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 10,
+            fillColor: '#4F46E5',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 2,
+          },
+        });
+      }
+    } else if (!leafletMapRef.current) {
+      const map = L.map(mapRef.current).setView([userLocation.lat, userLocation.lng], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
 
-      marker.addListener('click', () => {
-        setSelectedDoctor(doctor);
-        googleMapRef.current?.panTo({ lat: doctor.lat, lng: doctor.lng });
-      });
+      L.circleMarker([userLocation.lat, userLocation.lng], {
+        radius: 10,
+        fillColor: '#4F46E5',
+        color: '#ffffff',
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 1,
+      })
+        .addTo(map)
+        .bindPopup('Your Location');
 
-      markersRef.current.push(marker);
-    });
-  };
+      leafletMapRef.current = map;
+    }
 
-  const clearMarkers = () => {
-    markersRef.current.forEach((marker) => marker.setMap(null));
-    markersRef.current = [];
-  };
+    searchNearbyDoctors();
+  }, [userLocation, useGoogleMaps, searchNearbyDoctors]);
+
+  useEffect(() => {
+    return () => {
+      if (leafletMapRef.current) {
+        leafletMapRef.current.remove();
+        leafletMapRef.current = null;
+      }
+    };
+  }, []);
 
   const handleDoctorSelect = (doctor: Doctor) => {
     setSelectedDoctor(doctor);
-    googleMapRef.current?.panTo({ lat: doctor.lat, lng: doctor.lng });
-    googleMapRef.current?.setZoom(16);
+    if (useGoogleMaps && googleMapRef.current) {
+      googleMapRef.current.panTo({ lat: doctor.lat, lng: doctor.lng });
+      googleMapRef.current.setZoom(16);
+    } else if (leafletMapRef.current) {
+      leafletMapRef.current.setView([doctor.lat, doctor.lng], 16);
+    }
   };
 
   const getDirections = (doctor: Doctor) => {
@@ -201,23 +299,12 @@ const FindDoctors = () => {
     window.location.href = `tel:${phone}`;
   };
 
-  if (loadError) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-red-600 mb-4">Failed to Load Maps</h2>
-          <p className="text-gray-600">Please check your Google Maps API key configuration.</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isMapsLoaded) {
+  if (!userLocation) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <Loader className="h-12 w-12 text-blue-600 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">Loading Google Maps...</p>
+          <p className="text-gray-600">Detecting your location...</p>
         </div>
       </div>
     );
@@ -226,22 +313,16 @@ const FindDoctors = () => {
   return (
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="text-center mb-8">
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
               {getTranslation(language, 'doctors.title')}
             </h1>
-            <p className="text-xl text-gray-600">
-              {getTranslation(language, 'doctors.subtitle')}
-            </p>
+            <p className="text-xl text-gray-600">{getTranslation(language, 'doctors.subtitle')}</p>
           </div>
 
           <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-            <div className="flex flex-col md:flex-row gap-4 mb-4">
+            <div className="flex flex-col md:flex-row gap-4 mb-2">
               <div className="flex-1">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   <Filter className="inline h-4 w-4 mr-1" />
@@ -289,16 +370,18 @@ const FindDoctors = () => {
                 </button>
               </div>
             </div>
+            {!useGoogleMaps && (
+              <p className="text-xs text-gray-500 mt-2">
+                Powered by OpenStreetMap (set <code>VITE_GOOGLE_MAPS_API_KEY</code> to switch to Google Maps).
+              </p>
+            )}
+            {searchError && <p className="text-sm text-red-600 mt-2">{searchError}</p>}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2">
               <div className="bg-white rounded-xl shadow-lg overflow-hidden">
-                <div
-                  ref={mapRef}
-                  className="w-full h-[600px]"
-                  style={{ minHeight: '600px' }}
-                />
+                <div ref={mapRef} className="w-full h-[600px]" style={{ minHeight: '600px' }} />
               </div>
             </div>
 
@@ -327,13 +410,13 @@ const FindDoctors = () => {
                       }`}
                       onClick={() => handleDoctorSelect(doctor)}
                     >
-                      <h3 className="font-semibold text-gray-900 mb-2">
-                        {doctor.name}
-                      </h3>
+                      <h3 className="font-semibold text-gray-900 mb-2">{doctor.name}</h3>
 
-                        <div className="flex items-start text-sm text-gray-600 mb-2">
+                      <div className="flex items-start text-sm text-gray-600 mb-2">
                         <MapPin className="h-4 w-4 mr-1 mt-0.5 flex-shrink-0" />
-                        <span><strong>{getTranslation(language, 'doctors.address')}:</strong> {doctor.address}</span>
+                        <span>
+                          <strong>{getTranslation(language, 'doctors.address')}:</strong> {doctor.address}
+                        </span>
                       </div>
 
                       {doctor.rating && (

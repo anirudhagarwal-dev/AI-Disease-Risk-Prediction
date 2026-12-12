@@ -18,8 +18,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // To enable chat log storage, use Vercel KV, Supabase, or MongoDB Atlas
     
     return res.status(200).json({ id });
-  } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Failed to save log' });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to save log';
+    return res.status(500).json({ error: message });
   }
 }
 

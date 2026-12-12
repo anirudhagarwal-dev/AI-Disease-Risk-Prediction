@@ -1,0 +1,24 @@
+{
+  "chat_history": [
+    {
+      "id": "log_1797062645325_7herogdrj6i",
+      "user_id": "anon_1ecc6c27-cec5-4192-8c1c-5c25afe90a12",
+      "bot_type": "general",
+      "message": "my friend has a poor health currently ",
+      "response": "🩺 **HealthPredict AI Assistant** (Clinical Knowledge Base):\n\nI received your health query. Here are evidence-based preventive steps you can follow:\n• **Describe Specifics:** Mention your main symptoms, duration, and severity (or use the **Disease Risk Prediction** page for a structured assessment).\n• **Preventive Foundations:** Stay hydrated (2–3L water/day), prioritize balanced whole-food meals, aim for 30 minutes of moderate movement daily, and sleep 7–9 hours.\n• **Seek Timely Care:** Consult a licensed doctor if symptoms persist beyond 2–3 days, worsen, or cause severe pain.\n\n🚑 Emergency Helplines (India): **108 / 112** (Medical Emergency) | **104** (Health Helpline)",
+      "created_at": "2026-12-12T08:04:05.331Z"
+    },
+    {
+      "id": "log_1797062943539_4hltcptfdqg",
+      "user_id": "anon_1ecc6c27-cec5-4192-8c1c-5c25afe90a12",
+      "bot_type": "general",
+      "message": "my friend has a sever pain in legs shin pain basically what to do ",
+      "response": "🩺 **HealthPredict AI Assistant** (Clinical Knowledge Base):\n\nI received your health query. Here are evidence-based preventive steps you can follow:\n• **Describe Specifics:** Mention your main symptoms, duration, and severity (or use the **Disease Risk Prediction** page for a structured assessment).\n• **Preventive Foundations:** Stay hydrated (2–3L water/day), prioritize balanced whole-food meals, aim for 30 minutes of moderate movement daily, and sleep 7–9 hours.\n• **Seek Timely Care:** Consult a licensed doctor if symptoms persist beyond 2–3 days, worsen, or cause severe pain.\n\n🚑 Emergency Helplines (India): **108 / 112** (Medical Emergency) | **104** (Health Helpline)",
+      "created_at": "2026-12-12T08:09:03.539Z"
+    }
+  ],
+  "sms_subscriptions": [],
+  "sms_logs": [],
+  "users": [],
+  "disease_predictions": []
+}

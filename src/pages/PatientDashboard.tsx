@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Activity, Heart, Cross, TrendingUp, TrendingDown, AlertCircle, CheckCircle, Calendar, RefreshCw } from 'lucide-react';
-import { getPredictionHistory, getRiskTrends, type PredictionResponse, type DiseaseRisk } from '../services/diseasePrediction';
+import { getPredictionHistory, getRiskTrends, type PredictionResponse } from '../services/diseasePrediction';
 import { useAuth } from '../contexts/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 
 const PatientDashboard = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, openLoginModal } = useAuth();
   const location = useLocation();
   const [history, setHistory] = useState<PredictionResponse[]>([]);
   const [loading, setLoading] = useState(true);
@@ -14,7 +14,7 @@ const PatientDashboard = () => {
   const [selectedDisease, setSelectedDisease] = useState<'diabetes' | 'heart_failure' | 'cancer' | null>(null);
   const [trendData, setTrendData] = useState<{ dates: string[]; scores: number[] }>({ dates: [], scores: [] });
 
-  const loadHistory = async (isRefresh = false) => {
+  const loadHistory = useCallback(async (isRefresh = false) => {
     if (!user?.id) {
       setLoading(false);
       return;
@@ -25,9 +25,7 @@ const PatientDashboard = () => {
       setLoading(true);
     }
     try {
-      console.log('Loading prediction history for user:', user.id);
       const hist = await getPredictionHistory(user.id);
-      console.log('Loaded history:', hist);
       setHistory(hist || []);
     } catch (error) {
       console.error('Failed to load history', error);
@@ -36,42 +34,45 @@ const PatientDashboard = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [user?.id]);
+
+  const loadTrends = useCallback(async (disease: string) => {
+    if (!user?.id) return;
+    try {
+      const trends = await getRiskTrends(user.id, disease);
+      setTrendData(trends);
+    } catch (error) {
+      console.error('Failed to load trends', error);
+    }
+  }, [user?.id]);
 
   useEffect(() => {
-    // Wait a bit for auth to initialize
     const timer = setTimeout(() => {
       if (user?.id) {
         loadHistory();
       } else if (!isAuthenticated) {
-        // Not authenticated, stop loading
         setLoading(false);
       }
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [user?.id, isAuthenticated]);
+  }, [user?.id, isAuthenticated, loadHistory]);
 
-  // Refresh when navigating to dashboard
   useEffect(() => {
     if (location.pathname === '/patient-dashboard' && user?.id) {
-      console.log('Navigated to dashboard, refreshing history...');
       loadHistory(true);
     }
-  }, [location.pathname, user?.id]);
+  }, [location.pathname, user?.id, loadHistory]);
 
-  // Refresh history when component becomes visible (e.g., navigating back to dashboard)
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && user?.id) {
-        console.log('Dashboard visible, refreshing history...');
         loadHistory();
       }
     };
 
     const handleFocus = () => {
       if (user?.id) {
-        console.log('Window focused, refreshing history...');
         loadHistory();
       }
     };
@@ -83,23 +84,13 @@ const PatientDashboard = () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleFocus);
     };
-  }, [user?.id]);
+  }, [user?.id, loadHistory]);
 
   useEffect(() => {
     if (user?.id && selectedDisease) {
       loadTrends(selectedDisease);
     }
-  }, [user?.id, selectedDisease]);
-
-  const loadTrends = async (disease: string) => {
-    if (!user?.id) return;
-    try {
-      const trends = await getRiskTrends(user.id, disease);
-      setTrendData(trends);
-    } catch (error) {
-      console.error('Failed to load trends', error);
-    }
-  };
+  }, [user?.id, selectedDisease, loadTrends]);
 
   const latestPrediction = history[0];
   const previousPrediction = history[1];
@@ -164,13 +155,7 @@ const PatientDashboard = () => {
             Get Started
           </Link>
           <button
-            onClick={() => {
-              const modal = document.querySelector('[data-login-modal]') as HTMLElement;
-              if (modal) {
-                const button = document.querySelector('[data-login-button]') as HTMLElement;
-                button?.click();
-              }
-            }}
+            onClick={openLoginModal}
             className="inline-block bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-700 transition-colors"
           >
             Log In

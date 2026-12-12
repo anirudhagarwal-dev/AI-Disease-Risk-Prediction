@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, TrendingUp, CheckCircle, XCircle, Activity, Heart, Cross, Loader } from 'lucide-react';
-import { predictDiseaseRisk, getPredictionHistory, getRiskTrends, type HealthIndicators, type DiseaseRisk, type PredictionResponse } from '../services/diseasePrediction';
+import { AlertTriangle, TrendingUp, CheckCircle, Activity, Heart, Cross, Loader } from 'lucide-react';
+import { predictDiseaseRisk, getPredictionHistory, type HealthIndicators, type DiseaseRisk, type PredictionResponse } from '../services/diseasePrediction';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getTranslation } from '../utils/translations';
 
 const DiseaseRiskPrediction = () => {
-  const { user } = useAuth();
+  const { user, openLoginModal } = useAuth();
   const { language } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
@@ -54,22 +54,18 @@ const DiseaseRiskPrediction = () => {
 
   const handlePredict = async () => {
     if (!user?.id) {
-      alert('Please log in to use disease risk prediction');
+      openLoginModal();
       return;
     }
 
     setLoading(true);
     try {
-      console.log('Submitting prediction request...', { userId: user.id, formData });
       const result = await predictDiseaseRisk(user.id, formData);
-      console.log('Prediction result:', result);
       setPrediction(result);
       loadHistory();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Prediction error details:', error);
-      // Only show alert for non-network errors (the fallback should handle network errors)
-      const errorMessage = error?.message || 'Failed to generate prediction';
-      // Don't show alert for network errors as fallback should handle them
+      const errorMessage = error instanceof Error ? error.message : 'Failed to generate prediction';
       if (!errorMessage.includes('fetch') && !errorMessage.includes('network') && !errorMessage.includes('Backend unavailable')) {
         alert(`Error: ${errorMessage}`);
       }
@@ -78,7 +74,7 @@ const DiseaseRiskPrediction = () => {
     }
   };
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     if (!user?.id) return;
     try {
       const hist = await getPredictionHistory(user.id);
@@ -86,13 +82,13 @@ const DiseaseRiskPrediction = () => {
     } catch (error) {
       console.error('Failed to load history', error);
     }
-  };
+  }, [user?.id]);
 
   React.useEffect(() => {
     if (user?.id && showHistory) {
       loadHistory();
     }
-  }, [user?.id, showHistory]);
+  }, [user?.id, showHistory, loadHistory]);
 
   const getRiskColor = (level: string) => {
     switch (level) {

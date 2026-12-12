@@ -10,8 +10,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // To enable high-risk patient tracking, use Vercel KV, Supabase, or MongoDB Atlas
     
     return res.status(200).json([]);
-  } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Failed to fetch high-risk patients' });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to fetch high-risk patients';
+    return res.status(500).json({ error: message });
   }
 }
 

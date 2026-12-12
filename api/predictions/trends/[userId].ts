@@ -6,7 +6,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const { userId, disease } = req.query;
+    const { userId } = req.query;
     
     if (!userId) {
       return res.status(400).json({ error: 'userId is required' });
@@ -16,8 +16,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // To enable trends, use Vercel KV, Supabase, or MongoDB Atlas
     
     return res.status(200).json({ dates: [], scores: [] });
-  } catch (error: any) {
-    return res.status(500).json({ error: error?.message || 'Failed to fetch trends' });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Failed to fetch trends';
+    return res.status(500).json({ error: message });
   }
 }
 

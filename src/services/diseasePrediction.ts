@@ -156,10 +156,11 @@ function calculateDiabetesRisk(indicators: HealthIndicators): DiseaseRisk {
     factors.push('Elevated insulin levels');
   }
   
+  const cappedScore = Math.min(100, Math.round(riskScore));
   let riskLevel: 'low' | 'moderate' | 'high' | 'critical' = 'low';
-  if (riskScore >= 70) riskLevel = 'critical';
-  else if (riskScore >= 50) riskLevel = 'high';
-  else if (riskScore >= 30) riskLevel = 'moderate';
+  if (cappedScore >= 70) riskLevel = 'critical';
+  else if (cappedScore >= 50) riskLevel = 'high';
+  else if (cappedScore >= 30) riskLevel = 'moderate';
   
   if (riskLevel !== 'low') {
     recommendations.push('Schedule annual diabetes screening');
@@ -168,9 +169,9 @@ function calculateDiabetesRisk(indicators: HealthIndicators): DiseaseRisk {
   
   return {
     disease: 'diabetes',
-    riskScore: Math.min(100, Math.round(riskScore)),
+    riskScore: cappedScore,
     riskLevel,
-    probability: riskScore / 100,
+    probability: Number((cappedScore / 100).toFixed(2)),
     factors,
     recommendations: recommendations.length > 0 ? recommendations : ['Continue regular checkups'],
   };
@@ -258,10 +259,11 @@ function calculateHeartFailureRisk(indicators: HealthIndicators): DiseaseRisk {
     factors.push('Obesity increases cardiac workload');
   }
   
+  const cappedScore = Math.min(100, Math.round(riskScore));
   let riskLevel: 'low' | 'moderate' | 'high' | 'critical' = 'low';
-  if (riskScore >= 70) riskLevel = 'critical';
-  else if (riskScore >= 50) riskLevel = 'high';
-  else if (riskScore >= 30) riskLevel = 'moderate';
+  if (cappedScore >= 70) riskLevel = 'critical';
+  else if (cappedScore >= 50) riskLevel = 'high';
+  else if (cappedScore >= 30) riskLevel = 'moderate';
   
   if (riskLevel !== 'low') {
     recommendations.push('Annual cardiovascular screening recommended');
@@ -270,9 +272,9 @@ function calculateHeartFailureRisk(indicators: HealthIndicators): DiseaseRisk {
   
   return {
     disease: 'heart_failure',
-    riskScore: Math.min(100, Math.round(riskScore)),
+    riskScore: cappedScore,
     riskLevel,
-    probability: riskScore / 100,
+    probability: Number((cappedScore / 100).toFixed(2)),
     factors,
     recommendations: recommendations.length > 0 ? recommendations : ['Maintain healthy lifestyle'],
   };
@@ -363,10 +365,11 @@ function calculateCancerRisk(indicators: HealthIndicators): DiseaseRisk {
     recommendations.push('Enhanced screening protocol recommended');
   }
   
+  const cappedScore = Math.min(100, Math.round(riskScore));
   let riskLevel: 'low' | 'moderate' | 'high' | 'critical' = 'low';
-  if (riskScore >= 70) riskLevel = 'critical';
-  else if (riskScore >= 50) riskLevel = 'high';
-  else if (riskScore >= 30) riskLevel = 'moderate';
+  if (cappedScore >= 70) riskLevel = 'critical';
+  else if (cappedScore >= 50) riskLevel = 'high';
+  else if (cappedScore >= 30) riskLevel = 'moderate';
   
   if (riskLevel !== 'low') {
     recommendations.push('Schedule annual cancer screening appropriate for age and risk factors');
@@ -376,9 +379,9 @@ function calculateCancerRisk(indicators: HealthIndicators): DiseaseRisk {
   
   return {
     disease: 'cancer',
-    riskScore: Math.min(100, Math.round(riskScore)),
+    riskScore: cappedScore,
     riskLevel,
-    probability: riskScore / 100,
+    probability: Number((cappedScore / 100).toFixed(2)),
     factors,
     recommendations: recommendations.length > 0 ? recommendations : ['Continue preventive care'],
   };
@@ -876,7 +879,9 @@ function getTrendsFromLocalStorage(userId: string, disease: string): {
   scores: number[];
 } {
   try {
-    const predictions = getPredictionsFromLocalStorage(userId);
+    const predictions = [...getPredictionsFromLocalStorage(userId)].sort(
+      (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
     const dates: string[] = [];
     const scores: number[] = [];
     

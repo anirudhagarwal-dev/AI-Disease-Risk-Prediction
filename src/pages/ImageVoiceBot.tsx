@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { sendChatMessage, analyzeImage, ChatMessage } from '../services/googleAI';
 import { useLanguage } from '../contexts/LanguageContext';
 import { addLanguageToPrompt, getBrowserLanguageCode } from '../utils/languageHelper';
-import { getTranslation } from '../utils/translations';
+import { getTranslation, languageNames } from '../utils/translations';
+import { FormattedMessage } from '../components/FormattedMessage';
 
 interface Message {
   id: string;
@@ -101,14 +102,21 @@ const ImageVoiceBot = () => {
       let response: string;
 
       if (currentImage) {
-        const base64Image = currentImage.split(',')[1];
+        const [header, base64Image] = currentImage.split(',');
+        const mimeMatch = header?.match(/data:(.*?);base64/);
+        const mimeType = mimeMatch?.[1] || 'image/jpeg';
         const basePrompt = currentInput || 'Analyze this medical image. Describe what you see and provide any relevant health information.';
         const prompt = addLanguageToPrompt(basePrompt, appLanguage);
-        response = await analyzeImage(base64Image, prompt);
+        response = await analyzeImage(base64Image, prompt, mimeType);
       } else {
-        const basePrompt = `You are a helpful medical assistant. Provide accurate health information.\n\nUser question: ${currentInput}`;
-        const prompt = addLanguageToPrompt(basePrompt, appLanguage);
-        response = await sendChatMessage(prompt, chatHistory, { model: 'gemini-1.5-flash' });
+        const systemPrompt =
+          'You are a helpful medical assistant. Provide accurate, practical health information and remind users to consult a clinician for diagnosis.';
+        const targetLang = languageNames[appLanguage] || 'English';
+        response = await sendChatMessage(currentInput, chatHistory, {
+          botType: 'image_voice',
+          language: targetLang,
+          systemPrompt,
+        });
 
         const newChatHistory: ChatMessage[] = [
           ...chatHistory,
@@ -183,7 +191,7 @@ const ImageVoiceBot = () => {
       
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = getBrowserLanguageCode(appLanguage);
+      recognition.lang = language || getBrowserLanguageCode(appLanguage);
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -213,11 +221,13 @@ const ImageVoiceBot = () => {
 
   const handleTextToSpeech = (text: string) => {
     if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
       setIsSpeaking(true);
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = getBrowserLanguageCode(appLanguage);
+      utterance.lang = language || getBrowserLanguageCode(appLanguage);
       utterance.rate = 0.9;
       utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
       speechSynthesis.speak(utterance);
     } else {
       alert(getTranslation(appLanguage, 'chatbot.ttsNotSupported'));
@@ -301,7 +311,7 @@ const ImageVoiceBot = () => {
                           />
                         </div>
                       )}
-                      <p className="text-sm leading-relaxed whitespace-pre-line">{message.text}</p>
+                      <FormattedMessage text={message.text} />
                       
                       {/* Sources */}
                       {message.sources && message.sources.length > 0 && (

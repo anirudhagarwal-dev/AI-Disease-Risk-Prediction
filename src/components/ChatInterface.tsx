@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { sendChatMessage, ChatMessage as APIChatMessage } from '../services/googleAI';
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
+import { FormattedMessage } from './FormattedMessage';
 
 export interface Message {
   id: string;
@@ -145,8 +146,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setTimeout(() => scrollToBottom(true), 100);
 
     try {
-      const fullPrompt = `${systemPrompt}\n\nUser: ${currentInput}`;
-      const response = await sendChatMessage(fullPrompt, chatHistory);
+      const response = await sendChatMessage(currentInput, chatHistory, { systemPrompt });
 
       const newChatHistory: APIChatMessage[] = [
         ...chatHistory,
@@ -231,7 +231,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                     message.sender === 'user' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800'
                   }`}
                 >
-                  <p className="text-sm leading-relaxed whitespace-pre-line">{message.text}</p>
+                  <FormattedMessage text={message.text} />
 
                   {message.sources && message.sources.length > 0 && (
                     <div className="mt-2 pt-2 border-t border-gray-300">

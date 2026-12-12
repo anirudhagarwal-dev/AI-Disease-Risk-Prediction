@@ -3,8 +3,9 @@ import { Send, Mic, MicOff, Volume2, VolumeX, Brain, User, Heart, AlertTriangle,
 import { motion, AnimatePresence } from 'framer-motion';
 import { sendChatMessage, ChatMessage } from '../services/googleAI';
 import { useLanguage } from '../contexts/LanguageContext';
-import { addLanguageToPrompt, getBrowserLanguageCode } from '../utils/languageHelper';
-import { getTranslation } from '../utils/translations';
+import { getBrowserLanguageCode } from '../utils/languageHelper';
+import { getTranslation, languageNames } from '../utils/translations';
+import { FormattedMessage } from '../components/FormattedMessage';
 
 interface Message {
   id: string;
@@ -82,10 +83,15 @@ const MentalHealthBot = () => {
     setIsTyping(true);
 
     try {
-      const basePrompt = `You are a compassionate mental health support assistant. Provide empathetic, supportive responses. If the user mentions self-harm or suicide, urgently recommend professional help and crisis hotlines. Always be kind and understanding.\n\nUser message: ${currentInput}`;
-      const mentalHealthPrompt = addLanguageToPrompt(basePrompt, language);
+      const systemPrompt =
+        'You are a compassionate mental health support assistant. Provide empathetic, supportive responses and practical coping strategies. Encourage professional help and crisis hotlines when appropriate.';
+      const targetLang = languageNames[language] || 'English';
 
-      const response = await sendChatMessage(mentalHealthPrompt, chatHistory, { model: 'gemini-1.5-flash' });
+      const response = await sendChatMessage(currentInput, chatHistory, {
+        botType: 'mental',
+        language: targetLang,
+        systemPrompt,
+      });
 
       const isEmergency = /\b(suicide|kill myself|end my life|hurt myself|self-harm)\b/i.test(currentInput);
 
@@ -170,12 +176,14 @@ const MentalHealthBot = () => {
 
   const handleTextToSpeech = (text: string) => {
     if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
       setIsSpeaking(true);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = getBrowserLanguageCode(language);
       utterance.rate = 0.8; // Slower, more calming pace
       utterance.pitch = 0.9; // Slightly lower, more soothing
       utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
       speechSynthesis.speak(utterance);
     } else {
       alert(getTranslation(language, 'chatbot.ttsNotSupported'));
@@ -259,7 +267,7 @@ const MentalHealthBot = () => {
                         ? 'bg-red-50 text-red-800 border border-red-200'
                         : 'bg-green-50 text-gray-800 border border-green-100'
                     }`}>
-                      <p className="text-sm leading-relaxed whitespace-pre-line">{message.text}</p>
+                      <FormattedMessage text={message.text} />
                       
                       {/* Sources */}
                       {message.sources && message.sources.length > 0 && (

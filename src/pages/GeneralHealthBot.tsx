@@ -3,8 +3,9 @@ import { Send, Mic, MicOff, Volume2, VolumeX, MessageCircle, User, Bot, AlertTri
 import { motion, AnimatePresence } from 'framer-motion';
 import { sendChatMessage, ChatMessage } from '../services/googleAI';
 import { useLanguage } from '../contexts/LanguageContext';
-import { addLanguageToPrompt, getBrowserLanguageCode } from '../utils/languageHelper';
-import { getTranslation } from '../utils/translations';
+import { getBrowserLanguageCode } from '../utils/languageHelper';
+import { getTranslation, languageNames } from '../utils/translations';
+import { FormattedMessage } from '../components/FormattedMessage';
 
 interface Message {
   id: string;
@@ -83,10 +84,15 @@ const GeneralHealthBot = () => {
     setIsTyping(true);
 
     try {
-      const basePrompt = `You are a helpful medical assistant. Please provide accurate, evidence-based health information. Always remind users to consult healthcare professionals for serious concerns.\n\nUser question: ${currentInput}`;
-      const healthPrompt = addLanguageToPrompt(basePrompt, language);
+      const systemPrompt =
+        'You are a helpful medical assistant. Provide accurate, evidence-based health information. Always remind users to consult healthcare professionals for serious or persistent concerns.';
+      const targetLang = languageNames[language] || 'English';
 
-      const response = await sendChatMessage(healthPrompt, chatHistory, { model: 'gemini-1.5-flash' });
+      const response = await sendChatMessage(currentInput, chatHistory, {
+        botType: 'general',
+        language: targetLang,
+        systemPrompt,
+      });
 
       const newChatHistory: ChatMessage[] = [
         ...chatHistory,
@@ -166,11 +172,13 @@ const GeneralHealthBot = () => {
 
   const handleTextToSpeech = (text: string) => {
     if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
       setIsSpeaking(true);
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = getBrowserLanguageCode(language);
       utterance.rate = 0.9;
       utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
       speechSynthesis.speak(utterance);
     } else {
       alert(getTranslation(language, 'chatbot.ttsNotSupported'));
@@ -266,7 +274,7 @@ const GeneralHealthBot = () => {
                         ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white'
                         : 'bg-gradient-to-br from-gray-50 to-gray-100 text-gray-800 border border-gray-200'
                     }`}>
-                      <p className="text-sm leading-relaxed whitespace-pre-line">{message.text}</p>
+                      <FormattedMessage text={message.text} />
                       
                       {/* Sources */}
                       {message.sources && message.sources.length > 0 && (
